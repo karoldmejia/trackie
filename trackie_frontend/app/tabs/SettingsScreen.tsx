@@ -1,16 +1,19 @@
 import { Icon } from '@/components/icon';
+import { LongButton } from '@/components/LongButton';
 import { NavBar } from '@/components/navbar';
 import { SettingsButton } from '@/components/settings/SettingsButton';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { WeekDaySelectModal } from '@/components/settings/WeekDaySelectModal';
 import { Settings as SettingsType, settingsService } from '@/services/settingsService';
 import { theme } from '@/theme';
+import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 const logo = require('@/assets/home_logo.png');
 
 const SettingsScreen: React.FC = () => {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<SettingsType | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -148,6 +151,16 @@ const SettingsScreen: React.FC = () => {
               unit={button.key === 'weekStartDay' ? '' : button.unit}
             />
           ))}
+          <LongButton
+            onPress={() => router.push('/MetricsLogs')}
+            text="Métricas y rutinas"
+            iconLeft="Sigma"
+          />
+          <LongButton
+            onPress={() => router.push('/WorkoutRoutinesLogs')}
+            text="Rutinas"
+            iconLeft="Dumbbell"
+          />
         </View>
       </ScrollView>
 

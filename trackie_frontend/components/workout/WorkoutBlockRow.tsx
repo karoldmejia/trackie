@@ -11,7 +11,10 @@ export interface WorkoutBlockRowProps {
     input?: WorkoutBlockExecutionInput;
     onChangeRounds: (value: number) => void;
     onChangeMeasure: (value: number) => void;
-    onToggleCompleted: (completed: boolean) => void;
+    onToggleCompleted?: (completed: boolean) => void;
+    showCheck?: boolean;
+    onUpPress?: () => void;
+    onDownPress?: () => void;
 }
 
 export const WorkoutBlockRow: React.FC<WorkoutBlockRowProps> = ({
@@ -20,6 +23,9 @@ export const WorkoutBlockRow: React.FC<WorkoutBlockRowProps> = ({
     onChangeRounds,
     onChangeMeasure,
     onToggleCompleted,
+    showCheck,
+    onUpPress,
+    onDownPress,
 }) => {
     const completed = input?.completed ?? true;
     const rounds = input?.actualRounds ?? 0;
@@ -44,28 +50,30 @@ export const WorkoutBlockRow: React.FC<WorkoutBlockRowProps> = ({
 
     return (
         <View style={styles.row}>
-            {/* Check de completado */}
-            <TouchableOpacity
-                onPress={() => onToggleCompleted(!completed)}
-                style={styles.checkButton}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={completed ? 'Marcar bloque como no completado' : 'Marcar bloque como completado'}
-            >
-                {completed ? (
-                    <View style={styles.checkCircleFilled}>
-                        <Icon
-                            name="Check"
-                            size={14}
-                            color="#000"
-                            backgroundColor="transparent"
-                            padding={0}
-                        />
-                    </View>
-                ) : (
-                    <View style={styles.checkCircleEmpty} />
-                )}
-            </TouchableOpacity>
+            {/* Check de completado - solo si showCheck es true o no se proporciona */}
+            {showCheck !== false ? (
+                <TouchableOpacity
+                    onPress={() => onToggleCompleted?.(!completed)}
+                    style={styles.checkButton}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={completed ? 'Marcar bloque como no completado' : 'Marcar bloque como completado'}
+                >
+                    {completed ? (
+                        <View style={styles.checkCircleFilled}>
+                            <Icon
+                                name="Check"
+                                size={14}
+                                color="#000"
+                                backgroundColor="transparent"
+                                padding={0}
+                            />
+                        </View>
+                    ) : (
+                        <View style={styles.checkCircleEmpty} />
+                    )}
+                </TouchableOpacity>
+            ) : null}
 
             {/* Nombre + kind */}
             <ThemedText
@@ -111,6 +119,42 @@ export const WorkoutBlockRow: React.FC<WorkoutBlockRowProps> = ({
                         </ThemedText>
                     </>
                 )}
+
+                {/* Flechas de reorganización a la derecha */}
+                <View style={styles.reorderArrows}>
+                    {onUpPress && (
+                        <TouchableOpacity
+                            style={styles.reorderArrow}
+                            onPress={onUpPress}
+                            accessibilityRole="button"
+                            accessibilityLabel="Mover arriba"
+                        >
+                            <Icon
+                                name="ArrowUp"
+                                size={12}
+                                color={theme.colors.placeholder}
+                                backgroundColor="transparent"
+                                padding={0}
+                            />
+                        </TouchableOpacity>
+                    )}
+                    {onDownPress && (
+                        <TouchableOpacity
+                            style={styles.reorderArrow}
+                            onPress={onDownPress}
+                            accessibilityRole="button"
+                            accessibilityLabel="Mover abajo"
+                        >
+                            <Icon
+                                name="ArrowDown"
+                                size={12}
+                                color={theme.colors.placeholder}
+                                backgroundColor="transparent"
+                                padding={0}
+                            />
+                        </TouchableOpacity>
+                    )}
+                </View>
             </View>
         </View>
     );
@@ -168,5 +212,16 @@ const styles = StyleSheet.create({
         width: 60,
         backgroundColor: theme.colors.inputBackground,
         borderRadius: 12,
+    },
+    reorderArrows: {
+        flexDirection: 'row',
+        marginTop: 4,
+        gap: 4,
+    },
+    reorderArrow: {
+        width: 24,
+        height: 24,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
 });

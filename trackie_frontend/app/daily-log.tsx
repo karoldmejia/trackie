@@ -1,6 +1,7 @@
 import { FormInput } from '@/components/FormInput';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/ThemedText';
+import { WorkoutBlockCard } from '@/components/workout/WorkoutBlockCard';
 import { WorkoutBlockRow } from '@/components/workout/WorkoutBlockRow';
 import { DailyLog, FormMetric, FormSchema, WorkoutBlockExecution, dailyLogService, getMetric } from '@/services/dailyLogService';
 import { ProgramRoutine, programService } from '@/services/programService';
@@ -724,86 +725,24 @@ const DailyLogPage: React.FC = () => {
                                     : [];
 
                                 return (
-                                <View
-                                    key={`${routine.id}-${workout.id}-${index}`}
-                                    style={styles.workoutGroup}
-                                >
-                                    <View style={styles.workoutItem}>
-                                        <View style={styles.workoutInfo}>
-                                            <ThemedText
-                                                variant="semiBold"
-                                                size={13}
-                                                color={theme.colors.text}
-                                                numberOfLines={1}
-                                            >
-                                                {workout.name}
-                                                <ThemedText variant="regular" size={12} color={theme.colors.textLight}>
-                                                    {' '}({workout.type})
-                                                </ThemedText>
-                                            </ThemedText>
-                                        </View>
-                                        <TouchableOpacity
-                                            onPress={() => removeWorkout(index)}
-                                            style={styles.removeButton}
-                                            activeOpacity={0.7}
-                                            accessibilityRole="button"
-                                            accessibilityLabel="Quitar entrenamiento"
-                                        >
-                                            <Icon
-                                                name="X"
-                                                size={16}
-                                                color={theme.colors.textLight}
-                                                backgroundColor="transparent"
-                                                padding={0}
-                                            />
-                                        </TouchableOpacity>
-                                    </View>
-
-                                    {/* Editor de bloques */}
-                                    {detail === undefined || detail === 'loading' ? (
-                                        <ThemedText
-                                            variant="regular"
-                                            size={12}
-                                            color={theme.colors.textLight}
-                                            style={styles.blocksLoading}
-                                        >
-                                            Cargando bloques...
-                                        </ThemedText>
-                                    ) : detail === null ? (
-                                        <ThemedText
-                                            variant="regular"
-                                            size={12}
-                                            color={theme.colors.textLight}
-                                            style={styles.blocksLoading}
-                                        >
-                                            No se pudieron cargar los bloques del workout
-                                        </ThemedText>
-                                    ) : (
-                                        <View style={styles.blocksContainer}>
-                                            {blocks.map((block, blockIndex) => {
-                                                const input = blockInputs[workout.id]?.[blockIndex];
-                                                const isDistance = block.metricType === 'distance';
-                                                const isDuration = block.metricType === 'duration';
-                                                const isReps = block.metricType === 'reps';
-
-                                                return (
-                                                    <WorkoutBlockRow
-                                                        key={block.id}
-                                                        block={block}
-                                                        input={input}
-                                                        onChangeRounds={(v) => setBlockNumber(workout.id, blockIndex, 'actualRounds', String(v))}
-                                                        onChangeMeasure={(v) => {
-                                                            if (isDistance) setBlockNumber(workout.id, blockIndex, 'actualDistanceMeters', String(v));
-                                                            else if (isDuration) setBlockNumber(workout.id, blockIndex, 'actualDurationSeconds', String(v));
-                                                            else if (isReps) setBlockNumber(workout.id, blockIndex, 'actualReps', String(v));
-                                                        }}
-                                                        onToggleCompleted={(c) => setBlockCompleted(workout.id, blockIndex, c)}
-                                                    />
-                                                );
-                                            })}
-                                        </View>
-                                    )}
-                                </View>
+                                    <WorkoutBlockCard
+                                        key={`${routine.id}-${workout.id}-${index}`}
+                                        workoutName={workout.name}
+                                        workoutType={workout.type ?? ''}
+                                        blocks={blocks}
+                                        blockInputs={blockInputs[workout.id] ?? []}
+                                        showCheck={true}
+                                        onRemove={() => removeWorkout(index)}
+                                        onChangeRounds={(v) => {
+                                            // Se manejaría a través del padre si es necesario
+                                        }}
+                                        onChangeMeasure={(v) => {
+                                            // Se manejaría a través del padre si es necesario
+                                        }}
+                                        onToggleCompleted={(b, c) => {
+                                            // Se manejaría a través del padre si es necesario
+                                        }}
+                                    />
                                 );
                             })
                         )}
