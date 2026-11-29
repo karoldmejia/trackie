@@ -3,12 +3,12 @@ import { DateHeader } from '@/components/home/DateHeader';
 import { MetricsGrid } from '@/components/home/MetricsGrid';
 import { SearchModal } from '@/components/home/SearchModal';
 import { SearchResults } from '@/components/home/SearchResults';
-import { StatsOverview } from '@/components/home/StatsOverview';
 import { WeeklyDailyList } from '@/components/home/WeeklyDailyList';
-import { WorkoutVideo } from '@/components/home/WorkoutVideo';
 import { Icon } from '@/components/icon';
 import { LongButton } from '@/components/LongButton';
 import { NavBar } from '@/components/navbar';
+import AdherenceCalendar from '@/components/program/AdherenceCalendar';
+import ProgramDetailsHeader from '@/components/program/ProgramDetailsHeader';
 import { DailyLog, dailyLogService } from '@/services/dailyLogService';
 import { Program, ProgramDashboard, programService } from '@/services/programService';
 import { Settings, settingsService } from '@/services/settingsService';
@@ -21,6 +21,7 @@ import {
     RefreshControl,
     ScrollView,
     StyleSheet,
+    TouchableOpacity,
     View
 } from 'react-native';
 
@@ -226,21 +227,27 @@ const HomeScreen: React.FC = () => {
                     <MetricsGrid dailyLog={dailyLog} />
                 </View>
 
-                <StatsOverview
-                    programScore={programScore}
-                    programWeeksRemaining={programWeeksRemaining}
-                    programTotalWeeks={programTotalWeeks}
-                    activeRoutinesCount={activeRoutinesCount}
-                    workoutsThisWeek={workoutsThisWeek}
-                    onProgramPress={handleProgramsPress}
-                    onRoutinesPress={handleRoutinesPress}
-                    leftComponent={
-                        <WorkoutVideo
-                            workout={dailyLog?.workouts?.[0]?.workoutTypeSnapshot}
-                            videoSource={workoutVideo}
+                {/* Información general y calendario de adherencia del plan actual */}
+                {activeProgram && programDashboard && (
+                    <TouchableOpacity
+                        onPress={() => router.push(`/program/${activeProgram?.id}`)}
+                        activeOpacity={0.7}
+                        style={styles.programInfoSection}
+                    >
+                        <ProgramDetailsHeader
+                            startDate={programDashboard.program.startDate}
+                            endDate={programDashboard.program.endDate}
+                            totalWeeks={programDashboard.program.totalWeeks}
+                            currentWeek={programDashboard.program.currentWeek}
+                            averageScore={programDashboard.summary.averageScore}
+                            targets={programDashboard.targets}
                         />
-                    }
-                />
+                        <AdherenceCalendar
+                            days={programDashboard.days}
+                            totalWeeks={programDashboard.program.totalWeeks}
+                        />
+                    </TouchableOpacity>
+                )}
                 <View style={styles.gallerySection}>
                     <LongButton
                         onPress={handleAllLogsPress}
@@ -250,9 +257,9 @@ const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.gallerySection}>
                     <LongButton
-                        onPress={handleMetricsPress}
-                        text="Métricas"
-                        iconLeft="Sigma"
+                        onPress={() => router.push('/ProgramsLogs')}
+                        text="Programas"
+                        iconLeft="Target"
                     />
                 </View>
                 {isSearching ? (
@@ -322,5 +329,8 @@ const styles = StyleSheet.create({
     },
     gallerySection: {
         marginTop: 16,
+    },
+    programInfoSection: {
+        marginTop: 6
     },
 });
