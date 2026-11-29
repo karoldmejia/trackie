@@ -153,13 +153,8 @@ const SettingsScreen: React.FC = () => {
           ))}
           <LongButton
             onPress={() => router.push('/MetricsLogs')}
-            text="Métricas y rutinas"
+            text="Métricas"
             iconLeft="Sigma"
-          />
-          <LongButton
-            onPress={() => router.push('/WorkoutRoutinesLogs')}
-            text="Rutinas"
-            iconLeft="Dumbbell"
           />
         </View>
       </ScrollView>

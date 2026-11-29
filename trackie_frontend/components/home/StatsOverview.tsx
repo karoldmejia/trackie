@@ -9,29 +9,22 @@ interface StatsOverviewProps {
     programScore?: number;
     programWeeksRemaining?: number;
     programTotalWeeks?: number;
-    activeRoutinesCount?: number;
     workoutsThisWeek?: number;
     onProgramPress?: () => void;
-    onRoutinesPress?: () => void;
     leftComponent?: React.ReactNode;
 }
 
 export const StatsOverview: React.FC<StatsOverviewProps> = ({
     programScore = 0,
     programWeeksRemaining = 0,
-    activeRoutinesCount = 0,
+    programTotalWeeks = 0,
     workoutsThisWeek = 0,
     onProgramPress,
-    onRoutinesPress,
     leftComponent,
 }) => {
     const programSubtitle = (programScore === 0 && programWeeksRemaining === 0)
         ? 'Sin programa activo'
         : `${programWeeksRemaining} ${programWeeksRemaining === 1 ? 'semana restante' : 'semanas restantes'}`;
-
-    const routinesSubtitle = activeRoutinesCount === 0
-        ? 'Sin rutinas activas'
-        : `${workoutsThisWeek} workout${workoutsThisWeek === 1 ? '' : 's'} esta semana`;
 
     return (
         <View style={styles.container}>
@@ -51,17 +44,6 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
                         backgroundImage={programBg}
                         onPress={onProgramPress}
                         headerIcon="Target"
-                    />
-                </View>
-                <View style={styles.cardWrapper}>
-                    <StatCard
-                        title="Rutinas"
-                        value={activeRoutinesCount}
-                        unit="rutinas"
-                        subtitle={routinesSubtitle}
-                        backgroundImage={routinesBg}
-                        onPress={onRoutinesPress}
-                        headerIcon="Dumbbell"
                     />
                 </View>
             </View>

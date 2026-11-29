@@ -9,6 +9,17 @@ import { Settings } from './entities/setting.entity';
 import { DayPlan } from './entities/day-plan.entity';
 import { PlannedMeal } from './entities/planned-meal.entity';
 import { Dish } from './entities/dish.entity';
+import { ShoppingItem } from './entities/shopping-item.entity';
+import { ShoppingList } from './entities/shopping-list.entity';
+import { MetricType } from './entities/metric-type.entity';
+import { DailyLogMetric } from './entities/daily-log-metric.entity';
+import { Program } from './entities/program.entity';
+import { ProgramMetricTarget } from './entities/program-metric-target.entity';
+import { ProgramDay } from './entities/program-day.entity';
+import { BodyMetricType } from './entities/body-metric-type.entity';
+import { WeightLogMetric } from './entities/weight-log-metric.entity';
+import { ProgramMeasurement } from './entities/program-measurement.entity';
+import { WorkoutLog } from './entities/workout-log.entity';
 
 import { DailyLogService } from './services/dailylog.service';
 import { WeightLogService } from './services/weightlog.service';
@@ -18,37 +29,18 @@ import { SettingsService } from './services/settings.service';
 import { UploadService } from './services/upload.service';
 import { MealPlannerService } from './services/meal-planner.service';
 import { CloudinaryService } from './services/cloudinary.service';
+import { ShoppingListService } from './services/shopping-list.service';
+import { WorkoutLogService } from './services/workout-log.service';
 
 import { DailyLogController } from './controllers/dailylog.controller';
 import { WeightLogController } from './controllers/weightlog.controller';
 import { SettingsController } from './controllers/settings.controller';
 import { MealPlannerController } from './controllers/meal-planner.controller';
-import { ShoppingItem } from './entities/shopping-item.entity';
-import { ShoppingList } from './entities/shopping-list.entity';
 import { ShoppingListController } from './controllers/shopping-list.controller';
-import { ShoppingListService } from './services/shopping-list.service';
 import { ProgramController } from './controllers/program.controller';
-import { MetricType } from './entities/metric-type.entity';
+import { WorkoutLogController } from './controllers/workout-log.controller';
 import { MetricTypeController } from './controllers/metric-type.controller';
-import { DailyLogMetric } from './entities/daily-log-metric.entity';
-import { Program } from './entities/program.entity';
-import { ProgramMetricTarget } from './entities/program-metric-target.entity';
-import { ProgramDay } from './entities/program-day.entity';
-import { BodyMetricType } from './entities/body-metric-type.entity';
-import { WeightLogMetric } from './entities/weight-log-metric.entity';
-import { ProgramMeasurement } from './entities/program-measurement.entity';
-import { WorkoutRoutine } from './entities/workout-routine.entity';
-import { WorkoutTemplate } from './entities/workout-template.entity';
-import { WorkoutBlockTemplate } from './entities/workout-block-template.entity';
-import { WorkoutExecution } from './entities/workout-execution.entity';
-import { WorkoutBlockExecution } from './entities/workout-block-execution.entity';
-import { ProgramRoutine } from './entities/program-routine.entity';
-import { WorkoutService } from './services/workout.service';
-import { WorkoutRoutineController } from './controllers/workout-routine.controller';
-import { WorkoutTemplateController } from './controllers/workout-template.controller';
-import { WorkoutBlockTemplateController } from './controllers/workout-block-template.controller';
-import { WorkoutExecutionController } from './controllers/workout-execution.controller';
-import { ProgramRoutineController } from './controllers/program-routine.controller';
+import { WorkoutType } from './enums/workout-type.enum';
 
 @Module({
   imports: [
@@ -65,7 +57,7 @@ import { ProgramRoutineController } from './controllers/program-routine.controll
       password: process.env.POSTGRES_PASSWORD,
       database: process.env.POSTGRES_DB,
       // El schema se gestiona con migraciones (src/migrations). Ver `npm run migration:run`.
-      entities: [DailyLog, WeightLog, Settings, DayPlan, PlannedMeal, Dish, ShoppingItem, ShoppingList, MetricType, DailyLogMetric, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, ProgramMeasurement, WorkoutRoutine, WorkoutTemplate, WorkoutBlockTemplate, WorkoutExecution, WorkoutBlockExecution, ProgramRoutine],
+      entities: [DailyLog, WeightLog, Settings, DayPlan, PlannedMeal, Dish, ShoppingItem, ShoppingList, MetricType, DailyLogMetric, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, ProgramMeasurement, WorkoutLog],
       synchronize: false,
       // Por defecto se fuerza SSL cuando hay DATABASE_URL (producción). Para desarrollo local: DATABASE_SSL=false
       ssl: process.env.DATABASE_URL && process.env.DATABASE_SSL !== 'false'
@@ -73,7 +65,7 @@ import { ProgramRoutineController } from './controllers/program-routine.controll
         : false,
     }),
 
-    TypeOrmModule.forFeature([DailyLog, WeightLog, Settings, DayPlan, PlannedMeal, Dish, ShoppingItem, ShoppingList, MetricType, DailyLogMetric, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, ProgramMeasurement, WorkoutRoutine, WorkoutTemplate, WorkoutBlockTemplate, WorkoutExecution, WorkoutBlockExecution, ProgramRoutine]),
+    TypeOrmModule.forFeature([DailyLog, WeightLog, Settings, DayPlan, PlannedMeal, Dish, ShoppingItem, ShoppingList, MetricType, DailyLogMetric, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, ProgramMeasurement, WorkoutLog]),
 
     MulterModule.register({
       limits: {
@@ -88,24 +80,19 @@ import { ProgramRoutineController } from './controllers/program-routine.controll
     MealPlannerController,
     ShoppingListController,
     ProgramController,
-    WorkoutRoutineController,
-    WorkoutTemplateController,
-    WorkoutBlockTemplateController,
-    WorkoutExecutionController,
-    ProgramRoutineController,
+    WorkoutLogController,
     MetricTypeController,
   ],
   providers: [
     DailyLogService,
     WeightLogService,
-    SettingsService,
-    UploadService,
-    CloudinaryService,
-    MealPlannerService,
-    ShoppingListService,
     MetricService,
     ProgramService,
-    WorkoutService,
+    SettingsService,
+    UploadService,
+    MealPlannerService,
+    ShoppingListService,
+    WorkoutLogService,
   ],
 })
 export class AppModule {}

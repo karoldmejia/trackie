@@ -12,7 +12,7 @@ import ProgramDetailsHeader from '@/components/program/ProgramDetailsHeader';
 import { DailyLog, dailyLogService } from '@/services/dailyLogService';
 import { Program, ProgramDashboard, programService } from '@/services/programService';
 import { Settings, settingsService } from '@/services/settingsService';
-import { WorkoutRoutine, workoutService } from '@/services/workoutService';
+
 import { theme } from '@/theme';
 import { calculateWeeklyAveragesFromDailyLogs, getWeekEndDate, getWeekStartDate, parseLocalDate, WeeklyDailyAverage } from '@/utils/weeklyAverages';
 import { useRouter } from 'expo-router';
@@ -37,7 +37,6 @@ const HomeScreen: React.FC = () => {
     const [currentSearchDate, setCurrentSearchDate] = useState<string | undefined>();
     const [activeProgram, setActiveProgram] = useState<Program | null>(null);
     const [programDashboard, setProgramDashboard] = useState<ProgramDashboard | null>(null);
-    const [workoutRoutines, setWorkoutRoutines] = useState<WorkoutRoutine[]>([]);
     const [settings, setSettings] = useState<Settings | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -77,7 +76,6 @@ const HomeScreen: React.FC = () => {
             .reduce((sum, log) => sum + (log.workouts?.length ?? 0), 0);
     }, [allLogs, settings]);
 
-    const activeRoutinesCount = workoutRoutines.filter((r) => r.isActive).length;
     const programScore = programDashboard?.summary?.averageScore ?? 0;
     const programCurrentWeek = programDashboard?.program?.currentWeek ?? 0;
     const programWeeksRemaining = activeProgram
@@ -182,10 +180,6 @@ const HomeScreen: React.FC = () => {
 
     const handleMetricsPress = () => {
         router.push('/MetricsLogs');
-    };
-
-    const handleRoutinesPress = () => {
-        router.push('/WorkoutRoutinesLogs');
     };
 
 

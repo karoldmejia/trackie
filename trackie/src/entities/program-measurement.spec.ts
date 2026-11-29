@@ -1,7 +1,6 @@
 import { Client } from 'pg';
 import { DataSource } from 'typeorm';
 import { Fase1ModularMetrics1794017539549 } from '../migrations/1794017539549-Fase1ModularMetrics';
-import { Fase4Workouts1794019149030 } from '../migrations/1794019149030-Fase4Workouts';
 import { MetricType } from './metric-type.entity';
 import { DailyLogMetric } from './daily-log-metric.entity';
 import { DailyLog } from './dailylog.entity';
@@ -14,16 +13,11 @@ import { WeightLog } from './weightlog.entity';
 import { ProgramMeasurement } from './program-measurement.entity';
 import { ProgramMeasurementKind } from '../enums/program-measurement-kind.enum';
 import { ProgramKind } from '../enums/program-kind.enum';
-import { WorkoutRoutine } from './workout-routine.entity';
-import { WorkoutTemplate } from './workout-template.entity';
-import { WorkoutBlockTemplate } from './workout-block-template.entity';
-import { WorkoutExecution } from './workout-execution.entity';
-import { WorkoutBlockExecution } from './workout-block-execution.entity';
 import { ProgramRoutine } from './program-routine.entity';
 
 /**
  * Verifica que el UNIQUE(programId, bodyMetricTypeId, kind) de program_measurements
- * rechaza una tercera fila para el mismo (programId, bodyMetricTypeId).
+ * rechaza una tercera fila para el mismo (programId, bodyMetricTypeId, kind).
  *
  * Requiere un Postgres disponible (por defecto el contenedor local de desarrollo):
  *   TEST_ADMIN_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres
@@ -53,8 +47,8 @@ describe('ProgramMeasurement unique constraint', () => {
         dataSource = new DataSource({
             type: 'postgres',
             url: TEST_URL,
-            entities: [MetricType, DailyLogMetric, DailyLog, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, WeightLog, ProgramMeasurement, WorkoutRoutine, WorkoutTemplate, WorkoutBlockTemplate, WorkoutExecution, WorkoutBlockExecution, ProgramRoutine],
-            migrations: [Fase1ModularMetrics1794017539549, Fase4Workouts1794019149030],
+            entities: [MetricType, DailyLogMetric, DailyLog, Program, ProgramMetricTarget, ProgramDay, BodyMetricType, WeightLogMetric, WeightLog, ProgramMeasurement, ProgramRoutine],
+            migrations: [Fase1ModularMetrics1794017539549],
             synchronize: false,
         });
         await dataSource.initialize();
@@ -69,7 +63,7 @@ describe('ProgramMeasurement unique constraint', () => {
         }
     }, 60000);
 
-    it('rechaza una tercera fila para el mismo (programId, bodyMetricTypeId)', async () => {
+    it('rechaza una tercera fila para el mismo (programId, bodyMetricTypeId, kind)', async () => {
         const programRepo = dataSource.getRepository(Program);
         const weightLogRepo = dataSource.getRepository(WeightLog);
         const bodyMetricTypeRepo = dataSource.getRepository(BodyMetricType);

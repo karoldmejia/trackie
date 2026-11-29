@@ -36,7 +36,7 @@ export const DailyLogCard: React.FC<DailyLogCardProps> = ({
     onDelete,
 }) => {
     const formattedDate = formatShortDate(log.date);
-    const translatedWorkout = getTranslatedWorkout(log.workouts?.[0]?.workoutTypeSnapshot ?? 'none');
+    const translatedWorkout = getTranslatedWorkout(log.workouts?.[0]?.type ?? 'none');
     const calories = getMetric(log, 'calories');
     const steps = getMetric(log, 'steps');
     const protein = getMetric(log, 'protein');

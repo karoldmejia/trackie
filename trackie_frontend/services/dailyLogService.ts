@@ -16,60 +16,12 @@ export interface MetricEntry {
     value: number;
 }
 
-export interface WorkoutBlockExecution {
-    id: string;
-    kindSnapshot: string;
-    nameSnapshot: string;
-    metricTypeSnapshot: string;
-    plannedRounds: number;
-    actualRounds: number;
-    actualDistanceMeters?: number;
-    actualDurationSeconds?: number;
-    actualReps?: number;
-    completed: boolean;
-}
-
-export interface WorkoutExecution {
-    id: string;
-    routineId?: string;
-    workoutId?: string;
-    workoutNameSnapshot: string;
-    workoutTypeSnapshot: string;
-    totalDistanceMeters: number;
-    totalDurationSeconds: number;
-    totalRounds: number;
-    completed: boolean;
-    blocks: WorkoutBlockExecution[];
-}
-
 export interface DailyLog {
     id: string;
     date: string;
     metrics: MetricEntry[];
     extraMetrics: Record<string, number>;
-    workouts: WorkoutExecution[];
-}
-
-export interface WorkoutBlockExecutionInput {
-    templateId?: string;
-    actualRounds?: number;
-    actualDistanceMeters?: number;
-    actualDurationSeconds?: number;
-    actualReps?: number;
-    completed?: boolean;
-}
-
-export interface WorkoutExecutionInput {
-    workoutId: string;
-    routineId?: string;
-    completed?: boolean;
-    blocks?: WorkoutBlockExecutionInput[];
-}
-
-export interface CreateDailyLogDto {
-    date?: string;
-    metrics?: Record<string, number>;
-    workouts?: WorkoutExecutionInput[];
+    workouts: import('./workoutService').WorkoutLog[];
 }
 
 export interface FormMetric {
@@ -130,6 +82,11 @@ export interface FullStatsResult {
         previousAverage: number;
         currentAverage: number;
     };
+}
+
+export interface CreateDailyLogDto {
+    date?: string;
+    metrics?: Record<string, number>;
 }
 
 export interface PaginatedDailyLogs {
@@ -233,3 +190,12 @@ export const dailyLogService = {
         return response.data;
     },
 };
+
+// Nuevo: computar métricas derivadas para el nuevo modelo de workouts
+export const computeDerivedMetrics = (log: DailyLog): { workout_done: 0 | 1; workout_count: number } => {
+    const workoutCount = log.workouts?.length ?? 0;
+    const workoutDone = workoutCount > 0 ? 1 : 0;
+    return { workout_done: workoutDone, workout_count: workoutCount };
+};
+
+export default dailyLogService;

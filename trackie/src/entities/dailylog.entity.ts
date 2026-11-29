@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, Unique, OneToMany } from 'typeorm';
 import { DailyLogMetric } from './daily-log-metric.entity';
 import { ProgramDay } from './program-day.entity';
-import { WorkoutExecution } from './workout-execution.entity';
+import { WorkoutLog } from './workout-log.entity';
 
 @Entity('daily_logs')
 @Unique(['date'])
@@ -18,8 +18,8 @@ export class DailyLog {
     @OneToMany(() => ProgramDay, (d) => d.dailyLog)
     programDays: ProgramDay[];
 
-    @OneToMany(() => WorkoutExecution, (e) => e.dailyLog)
-    workoutExecutions: WorkoutExecution[];
+    @OneToMany(() => WorkoutLog, (w) => w.dailyLog)
+    workouts: WorkoutLog[];
 
     @CreateDateColumn()
     createdAt: Date;

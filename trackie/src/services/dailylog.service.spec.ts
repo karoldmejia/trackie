@@ -28,7 +28,7 @@ const catalog = [
 ];
 
 describe('DailyLogService.validateAndNormalize', () => {
-    const service = new DailyLogService(null as any, null as any, null as any, null as any);
+    const service = new DailyLogService(null as any, null as any, null as any, null as any, null as any);
 
     it('normaliza métricas válidas mixtas', () => {
         const rows = service.validateAndNormalize({ calories: 2100, meditation: 12, workout_count: true }, catalog);
@@ -80,7 +80,7 @@ describe('DailyLogService.validateAndNormalize', () => {
 });
 
 describe('DailyLogService.toResponse', () => {
-    const service = new DailyLogService(null as any, null as any, null as any, null as any);
+    const service = new DailyLogService(null as any, null as any, null as any, null as any, null as any);
 
     const buildLog = (): DailyLog => {
         const log = new DailyLog();

@@ -4,7 +4,7 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/ThemedText';
 import { CreateProgramDto, DEFAULT_TARGET_CONFIG, DEFAULT_TARGET_FALLBACK, Program, ProgramKind, ProgramMetricTargetInput, programService, ProgramRoutine } from '@/services/programService';
 import { MetricTypeItem, metricService } from '@/services/metricService';
-import { workoutService, WorkoutRoutine } from '@/services/workoutService';
+import { workoutService } from '@/services/workoutService';
 import { theme } from '@/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useKeyboard } from '@react-native-community/hooks';
@@ -109,7 +109,7 @@ export const ProgramForm: React.FC<ProgramFormProps> = ({
     const [metricsError, setMetricsError] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     // Rutinas disponibles y seleccionadas para el programa
-    const [availableRoutines, setAvailableRoutines] = useState<WorkoutRoutine[]>([]);
+    const [availableRoutines, setAvailableRoutines] = useState<Array<{ id: string; name: string; isActive: boolean }>>([]);
     const [selectedRoutineIds, setSelectedRoutineIds] = useState<string[]>([]);
     const [initialRoutineIds, setInitialRoutineIds] = useState<string[]>([]);
     const [loadingRoutines, setLoadingRoutines] = useState(false);

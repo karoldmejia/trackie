@@ -1,6 +1,5 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
 import { Program } from "./program.entity";
-import { WorkoutRoutine } from "./workout-routine.entity";
 
 @Entity('program_routines')
 @Unique(['programId', 'routineId'])
@@ -21,7 +20,6 @@ export class ProgramRoutine {
     @JoinColumn({ name: 'programId' })
     program: Program;
 
-    @ManyToOne(() => WorkoutRoutine, { onDelete: 'CASCADE' })
-    @JoinColumn({ name: 'routineId' })
-    routine: WorkoutRoutine;
+    // Relations to workout routines have been removed in the simplification.
+    // The routineId column is kept for potential future use but without FK constraint.
 }

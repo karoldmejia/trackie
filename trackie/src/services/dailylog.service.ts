@@ -3,10 +3,12 @@ import { CreateDailyLogDto } from "../dtos/dailylog.dto";
 import { DailyLog } from "../entities/dailylog.entity";
 import { DailyLogMetric } from "../entities/daily-log-metric.entity";
 import { MetricType } from "../entities/metric-type.entity";
-import { WorkoutExecution } from "../entities/workout-execution.entity";import { Between, Repository } from "typeorm";
+import { WorkoutLog } from "../entities/workout-log.entity";
+import { Between, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
-import { MetricValueType } from "../enums/metric-value-type.enum";
 import { ProgramService } from "./program.service";
+import { MetricValueType } from "../enums/metric-value-type.enum";
+import { WorkoutType } from "../enums/workout-type.enum";
 
 export interface PaginatedDailyLogs {
     items: DailyLog[];
@@ -24,35 +26,11 @@ export interface DailyLogMetricResponse {
     isDerived: boolean;
 }
 
-export interface WorkoutBlockExecutionResponse {
+export interface WorkoutLogResponse {
     id: string;
-    templateId: string | null;
-    kindSnapshot: string;
-    nameSnapshot: string;
-    metricTypeSnapshot: string;
-    plannedRounds: number;
-    actualRounds: number;
-    targetDistanceMeters: number | null;
-    actualDistanceMeters: number | null;
-    targetDurationSeconds: number | null;
-    actualDurationSeconds: number | null;
-    targetReps: number | null;
-    actualReps: number | null;
-    completed: boolean;
-}
-
-export interface WorkoutExecutionResponse {
-    id: string;
-    routineId: string | null;
-    workoutId: string | null;
-    workoutNameSnapshot: string;
-    workoutTypeSnapshot: string;
-    totalDistanceMeters: number;
-    totalDurationSeconds: number;
-    totalRounds: number;
-    completed: boolean;
-    notes: string | null;
-    blocks: WorkoutBlockExecutionResponse[];
+    type: WorkoutType;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
 export interface DailyLogResponse {
@@ -64,8 +42,8 @@ export interface DailyLogResponse {
     metrics: DailyLogMetricResponse[];
     /** Mapa plano { metricKey: value } para el front. */
     extraMetrics: Record<string, number | null>;
-    /** Ejecuciones de workouts del log. */
-    workouts: WorkoutExecutionResponse[];
+    /** Workouts del log. */
+    workouts: WorkoutLogResponse[];
 }
 
 @Injectable()
@@ -79,11 +57,13 @@ export class DailyLogService {
         private readonly dailyLogMetricRepo: Repository<DailyLogMetric>,
         @InjectRepository(MetricType)
         private readonly metricTypeRepo: Repository<MetricType>,
+        @InjectRepository(WorkoutLog)
+        private readonly workoutLogRepo: Repository<WorkoutLog>,
         @Inject(forwardRef(() => ProgramService))
         private readonly programService: ProgramService,
     ) { }
 
-    private readonly relations = { metrics: { metricType: true }, workoutExecutions: { blocks: true } } as const;
+    private readonly relations = { metrics: { metricType: true }, workouts: true } as const;
 
     /** Función auxiliar para obtener la fecha local en formato YYYY-MM-DD */
     private getLocalDate(date: Date = new Date()): string {
@@ -271,27 +251,16 @@ export class DailyLogService {
     }
 
     /**
-     * Métricas derivadas desde las workoutExecutions del log:
-     * - workout_count: número de ejecuciones
-     * - workout_total_km: suma de totalDistanceMeters / 1000
-     * - workout_total_minutes: suma de totalDurationSeconds / 60
-     * Usa las relaciones cargadas (workoutExecutions).
+     * Métricas derivadas desde los workouts del log:
+     * - workout_done: 1 si el DailyLog tiene ≥1 WorkoutLog, 0 si no
+     * - workout_count: número de WorkoutLog
+     * Usa las relaciones cargadas (workouts).
      */
     computeDerivedMetrics(dailyLog: DailyLog): Record<string, number> {
-        const executions = dailyLog.workoutExecutions ?? [];
-        if (executions.length === 0) {
-            return {};
-        }
-        let meters = 0;
-        let seconds = 0;
-        for (const execution of executions) {
-            meters += execution.totalDistanceMeters ?? 0;
-            seconds += execution.totalDurationSeconds ?? 0;
-        }
+        const workouts = dailyLog.workouts ?? [];
         return {
-            workout_count: executions.length,
-            workout_total_km: Number((meters / 1000).toFixed(2)),
-            workout_total_minutes: Number((seconds / 60).toFixed(2)),
+            workout_done: workouts.length > 0 ? 1 : 0,
+            workout_count: workouts.length,
         };
     }
 
@@ -319,42 +288,20 @@ export class DailyLogService {
             updatedAt: log.updatedAt,
             metrics,
             extraMetrics,
-            workouts: (log.workoutExecutions ?? []).map((execution) => this.workoutToResponse(execution)),
-        };
-    }
-
-    private workoutToResponse(execution: WorkoutExecution) {
-        return {
-            id: execution.id,
-            routineId: execution.routineId,
-            workoutId: execution.workoutId,
-            workoutNameSnapshot: execution.workoutNameSnapshot,
-            workoutTypeSnapshot: execution.workoutTypeSnapshot,
-            totalDistanceMeters: execution.totalDistanceMeters,
-            totalDurationSeconds: execution.totalDurationSeconds,
-            totalRounds: execution.totalRounds,
-            completed: execution.completed,
-            notes: execution.notes,
-            blocks: (execution.blocks ?? []).map((b) => ({
-                id: b.id,
-                templateId: b.templateId,
-                kindSnapshot: b.kindSnapshot,
-                nameSnapshot: b.nameSnapshot,
-                metricTypeSnapshot: b.metricTypeSnapshot,
-                plannedRounds: b.plannedRounds,
-                actualRounds: b.actualRounds,
-                targetDistanceMeters: b.targetDistanceMeters,
-                actualDistanceMeters: b.actualDistanceMeters,
-                targetDurationSeconds: b.targetDurationSeconds,
-                actualDurationSeconds: b.actualDurationSeconds,
-                targetReps: b.targetReps,
-                actualReps: b.actualReps,
-                completed: b.completed,
+            workouts: (log.workouts ?? []).map((w) => ({
+                id: w.id,
+                type: w.type,
+                createdAt: w.createdAt,
+                updatedAt: w.updatedAt,
             })),
         };
     }
 
-    // Promedio de calorías de un rango de fechas
+    /**
+     * Promedio semanal de calorías (usando métricas del log).
+     * En el nuevo modelo, este método usa las métricas existentes en lugar
+     de las métricas existentes, buscando la métrica 'calories'.
+     */
     async getWeeklyAverage(start: string, end: string): Promise<number> {
         const logs = await this.findByDateRange(start, end);
         if (!logs.length) return 0;
