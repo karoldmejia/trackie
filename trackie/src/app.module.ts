@@ -90,6 +90,7 @@ import { WorkoutType } from './enums/workout-type.enum';
     ProgramService,
     SettingsService,
     UploadService,
+    CloudinaryService,
     MealPlannerService,
     ShoppingListService,
     WorkoutLogService,
