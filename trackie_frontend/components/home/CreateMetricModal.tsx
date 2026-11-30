@@ -1,4 +1,3 @@
-import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/ThemedText';
 import { CreateMetricTypeDto, metricService } from '@/services/metricService';
 import { theme } from '@/theme';
@@ -8,7 +7,6 @@ import {
     KeyboardAvoidingView,
     Modal,
     Platform,
-    ScrollView,
     StyleSheet,
     Switch,
     TouchableOpacity,
@@ -30,8 +28,6 @@ const VALUE_TYPE_OPTIONS = [
     { label: 'Sí / No', value: 'boolean' },
 ];
 
-// El backend solo acepta units del enum MetricTypeUnit (src/enums/metric-type-unit.enum.ts).
-// No se admite texto libre: una unidad fuera del enum respondería 400.
 const UNIT_OPTIONS = [
     { label: 'Sin unidad', value: '' },
     { label: 'kcal', value: 'kcal' },
@@ -46,8 +42,6 @@ const UNIT_OPTIONS = [
     { label: 'unidad', value: 'unidad' },
 ];
 
-// slugify simple: minúsculas, sin tildes, espacios -> '_', solo [a-z0-9_].
-// El backend exige /^[a-z][a-z0-9_]*$/; si empieza por número se antepone 'm_'.
 const slugifyKey = (label: string): string => {
     const base = label
         .normalize('NFD')
@@ -156,7 +150,8 @@ export const CreateMetricModal: React.FC<CreateMetricModalProps> = ({
                         NUEVA MÉTRICA
                     </ThemedText>
 
-                    <ScrollView keyboardShouldPersistTaps="handled">
+                    {/* Sin ScrollView: la altura se adapta al contenido */}
+                    <View>
                         {/* Nombre */}
                         <View style={styles.fullRow}>
                             <FormInput
@@ -226,11 +221,8 @@ export const CreateMetricModal: React.FC<CreateMetricModalProps> = ({
                             disabled={isSubmitting}
                             activeOpacity={0.7}
                         >
-                            <ThemedText variant="semiBold" size={14} color={theme.colors.textLight}>
-                                Cancelar
-                            </ThemedText>
                         </TouchableOpacity>
-                    </ScrollView>
+                    </View>
                 </View>
             </KeyboardAvoidingView>
         </Modal>

@@ -1,7 +1,7 @@
 import { SwipeableCard } from '@/components/common/SwipeableCard';
 import { CreateMetricModal } from '@/components/home/CreateMetricModal';
-import { EditMetricModal } from '@/components/metric/EditMetricModal';
 import { Icon } from '@/components/icon';
+import { EditMetricModal } from '@/components/metric/EditMetricModal';
 import { ThemedText } from '@/components/ThemedText';
 import { MetricTypeItem, metricService } from '@/services/metricService';
 import { theme } from '@/theme';
@@ -27,8 +27,6 @@ const MetricsLogs: React.FC = () => {
 
     const fetchMetrics = useCallback(async () => {
         try {
-            // La API solo devuelve activas (ver controlador GET /metrics),
-            // pero pedimos derivadas e inactivas por si el backend cambia.
             const data = await metricService.listMetricTypes({ includeDerived: true, active: false });
             setMetrics(data);
         } catch (error) {
@@ -118,39 +116,56 @@ const MetricsLogs: React.FC = () => {
                                 key={metric.id}
                                 onEdit={() => handleEditPress(metric)}
                             >
-                            <View style={styles.metricCard}>
-                                <View style={styles.metricInfo}>
-                                    <ThemedText variant="semiBold" size={14} color={theme.colors.text}>
-                                        {metric.label}
-                                    </ThemedText>
-                                    <ThemedText variant="regular" size={11} color={theme.colors.textLight}>
-                                        {metric.key}{metric.unit ? ` · ${metric.unit}` : ''}
-                                    </ThemedText>
+                                <View
+                                    style={[
+                                        styles.metricCard,
+                                        !metric.isActive && styles.metricCardInactive,
+                                    ]}
+                                >
+                                    {/* Zona izquierda: icono + nombre */}
+                                    <View style={styles.metricLeft}>
+                                        <Icon
+                                            name={metric.isUniversal ? 'Globe' : 'MapPin'}
+                                            size={18}
+                                            color={theme.colors.placeholder}
+                                            backgroundColor={theme.colors.background}
+                                            borderRadius={20}
+                                            padding={8}
+                                        />
+                                        <ThemedText
+                                            variant="medium"
+                                            size={13}
+                                            color={theme.colors.text}
+                                        >
+                                            {metric.label}
+                                        </ThemedText>
+                                    </View>
+
+                                    {/* Zona derecha: derivada arriba, unidad debajo */}
+                                    <View style={styles.metricRight}>
+                                        {metric.isDerived && (
+                                            <View style={styles.derivedBadge}>
+                                                <ThemedText
+                                                    variant="semiBold"
+                                                    size={10}
+                                                    color={theme.colors.textLight}
+                                                >
+                                                    DERIVADA
+                                                </ThemedText>
+                                            </View>
+                                        )}
+                                        {metric.unit ? (
+                                            <ThemedText
+                                                variant="semiBold"
+                                                size={11}
+                                                color={theme.colors.textLight}
+                                                style={styles.unitText}
+                                            >
+                                                {metric.unit.toUpperCase()}
+                                            </ThemedText>
+                                        ) : null}
+                                    </View>
                                 </View>
-                                <View style={styles.badgesRow}>
-                                    {metric.isUniversal && (
-                                        <View style={[styles.badge, styles.badgeUniversal]}>
-                                            <ThemedText variant="medium" size={10} color={theme.colors.white}>
-                                                Universal
-                                            </ThemedText>
-                                        </View>
-                                    )}
-                                    {metric.isDerived && (
-                                        <View style={[styles.badge, styles.badgeDerived]}>
-                                            <ThemedText variant="medium" size={10} color={theme.colors.textLight}>
-                                                Derivada
-                                            </ThemedText>
-                                        </View>
-                                    )}
-                                    {!metric.isActive && (
-                                        <View style={[styles.badge, styles.badgeInactive]}>
-                                            <ThemedText variant="medium" size={10} color={theme.colors.white}>
-                                                Inactiva
-                                            </ThemedText>
-                                        </View>
-                                    )}
-                                </View>
-                            </View>
                             </SwipeableCard>
                         ))}
                     </View>
@@ -236,6 +251,10 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     metricCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
         backgroundColor: theme.colors.white,
         borderRadius: 16,
         padding: 16,
@@ -243,28 +262,29 @@ const styles = StyleSheet.create({
         elevation: 2,
         shadowColor: 'transparent',
     },
-    metricInfo: {
-        flex: 1,
-        gap: 2,
+    metricCardInactive: {
+        opacity: 0.5,
     },
-    badgesRow: {
+    metricLeft: {
         flexDirection: 'row',
-        gap: 6,
-        marginTop: 8,
+        alignItems: 'center',
+        gap: 12,
+        flexShrink: 1,
     },
-    badge: {
-        borderRadius: 10,
-        paddingHorizontal: 10,
-        paddingVertical: 3,
+    metricRight: {
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+        gap: 4,
+        flexShrink: 0,
     },
-    badgeUniversal: {
-        backgroundColor: theme.colors.primary,
-    },
-    badgeDerived: {
+    derivedBadge: {
+        borderRadius: 8,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
         backgroundColor: theme.colors.background,
     },
-    badgeInactive: {
-        backgroundColor: theme.colors.placeholder,
+    unitText: {
+        letterSpacing: 0.5,
     },
     fab: {
         position: 'absolute',

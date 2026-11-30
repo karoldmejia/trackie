@@ -1,9 +1,9 @@
+import { Icon } from '@/components/icon';
 import AdherenceCalendar from '@/components/program/AdherenceCalendar';
-import ProgramDetailsHeader from '@/components/program/ProgramDetailsHeader';
 import MeasurementsTable from '@/components/program/MeasurementsTable';
 import MetricSquare from '@/components/program/MetricSquare';
+import ProgramDetailsHeader from '@/components/program/ProgramDetailsHeader';
 import WeeklyAveragesCarousel from '@/components/program/WeeklyAveragesCarousel';
-import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/ThemedText';
 import { ProgramDashboard, Streaks, programService } from '@/services/programService';
 import { theme } from '@/theme';
@@ -276,6 +276,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         gap: 12,
         marginBottom: 12,
+        marginTop: 12,
     },
     routinesSection: {
         marginBottom: 12,

@@ -190,8 +190,8 @@ const ProgramsLogs: React.FC = () => {
                             <Icon
                                 name="Plus"
                                 size={18}
-                                color={theme.colors.white}
-                                backgroundColor={theme.colors.primary}
+                                color={theme.colors.textLight}
+                                backgroundColor={theme.colors.white}
                                 padding={4}
                                 borderRadius={16}
                             />
@@ -222,8 +222,8 @@ const ProgramsLogs: React.FC = () => {
                         <Icon
                             name="Plus"
                             size={18}
-                            color={theme.colors.white}
-                            backgroundColor={theme.colors.primary}
+                            color={theme.colors.text}
+                            backgroundColor={theme.colors.white}
                             padding={4}
                             borderRadius={16}
                         />

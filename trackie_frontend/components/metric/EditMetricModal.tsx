@@ -7,7 +7,6 @@ import {
     KeyboardAvoidingView,
     Modal,
     Platform,
-    ScrollView,
     StyleSheet,
     Switch,
     TouchableOpacity,
@@ -24,7 +23,6 @@ interface EditMetricModalProps {
     onSaved: () => void;
 }
 
-// El backend solo acepta units del enum MetricTypeUnit (src/enums/metric-type-unit.enum.ts).
 const UNIT_OPTIONS = [
     { label: 'Sin unidad', value: '' },
     { label: 'kcal', value: 'kcal' },
@@ -124,7 +122,8 @@ export const EditMetricModal: React.FC<EditMetricModalProps> = ({
                         EDITAR MÉTRICA
                     </ThemedText>
 
-                    <ScrollView keyboardShouldPersistTaps="handled">
+                    {/* Sin ScrollView: la altura se adapta al contenido */}
+                    <View>
                         {/* key y valueType son inmutables: solo texto */}
                         <View style={styles.readonlyRow}>
                             <ThemedText variant="regular" size={11} color={theme.colors.textLight}>
@@ -219,11 +218,8 @@ export const EditMetricModal: React.FC<EditMetricModalProps> = ({
                             disabled={isSubmitting}
                             activeOpacity={0.7}
                         >
-                            <ThemedText variant="semiBold" size={14} color={theme.colors.textLight}>
-                                Cancelar
-                            </ThemedText>
                         </TouchableOpacity>
-                    </ScrollView>
+                    </View>
                 </View>
             </KeyboardAvoidingView>
         </Modal>

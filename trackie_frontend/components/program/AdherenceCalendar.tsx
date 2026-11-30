@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
         backgroundColor: theme.colors.white,
         borderRadius: 16,
         padding: 16,
-        marginBottom: 12,
+        marginBottom: 0,
         elevation: 2,
         shadowColor: 'transparent',
     },
