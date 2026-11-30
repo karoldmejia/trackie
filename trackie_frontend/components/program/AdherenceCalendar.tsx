@@ -2,11 +2,9 @@ import { ThemedText } from '@/components/ThemedText';
 import { theme } from '@/theme';
 import { formatShortDate } from '@/utils/date';
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../icon';
 
-// El backend ya no devuelve los valores de las métricas en `days`, solo el
-// cumplimiento por métrica (metricResults: key -> boolean).
 interface DayData {
     date: string;
     weekNumber: number;
@@ -35,74 +33,106 @@ const getScoreLabel = (score: number): string => {
     return 'Muy bueno';
 };
 
-const getStatusColor = (met: boolean): string => {
-    return met ? '#079C3B' : '#C11027';
-};
+const getStatusColor = (met: boolean): string => (met ? '#079C3B' : '#C11027');
 
 const DAYS_OF_WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+// Tamaño FIJO de celda
+const CELL_SIZE = 18;
+const CELL_GAP = 4;
+const LABEL_WIDTH = 22;
+const MIN_COLUMNS = 14;
+
+// Colores de placeholder (columna que no corresponde a una semana real)
+const PLACEHOLDER_BG = '#F7F7F7';
 
 export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, totalWeeks }) => {
     const [selectedDay, setSelectedDay] = useState<DayData | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
-    const { width } = useWindowDimensions();
 
-    // Organizar días por semana
+    // Agrupar por semana
     const weeks: DayData[][] = [];
     for (let week = 1; week <= totalWeeks; week++) {
-        const weekDays = days.filter(d => d.weekNumber === week);
-        weeks.push(weekDays);
+        weeks.push(days.filter((d) => d.weekNumber === week));
     }
 
-    // Transponer: semanas como columnas, días como filas
-    const maxDaysInWeek = 7;
-    const transposedData: (DayData | null)[][] = [];
-    for (let dayIndex = 0; dayIndex < maxDaysInWeek; dayIndex++) {
-        const row: (DayData | null)[] = [];
-        for (let weekIndex = 0; weekIndex < weeks.length; weekIndex++) {
-            const day = weeks[weekIndex].find(d => {
-                const date = new Date(d.date);
-                return date.getDay() === dayIndex;
-            }) || null;
-            row.push(day);
+    // Matriz [semana][día 0..6] (0 = lunes ... 6 = domingo)
+    const grid: (DayData | null)[][] = weeks.map((weekDays) => {
+        const row: (DayData | null)[] = Array(7).fill(null);
+        for (const d of weekDays) {
+            const jsDay = new Date(d.date).getDay(); // 0 = domingo
+            const idx = (jsDay + 6) % 7; // 0 = lunes
+            row[idx] = d;
         }
-        transposedData.push(row);
-    }
+        return row;
+    });
 
-    const padding = 30;
-    const availableWidth = width - padding * 2;
-    const labelWidth = 22;
-    const gap = 4;
-
-    // Calculamos el tamaño de celda en base al ancho disponible,
-    // pero con un tamaño FIJO mínimo y máximo razonable.
-    const maxCellSize = Math.floor((availableWidth - labelWidth - (weeks.length - 1) * gap) / weeks.length);
-    const cellSize = Math.min(Math.max(maxCellSize, 18), 32);
-    const rowGap = cellSize * 0.2;
-
-    // Ancho total del contenido scrolleable (todas las semanas)
-    const scrollContentWidth = weeks.length * (cellSize + gap);
+    // Número de columnas a renderizar: al menos MIN_COLUMNS
+    const columnCount = Math.max(weeks.length, MIN_COLUMNS);
+    const placeholderColumns = columnCount - weeks.length;
 
     const handleDayPress = (day: DayData) => {
         setSelectedDay(day);
         setModalVisible(true);
     };
 
-    // Los valores ya no existen en el payload; mostramos cumplimiento (Sí/No).
     const metText = (met?: boolean): string => (met ? 'Sí' : 'No');
+
+    // ---------- Render de una celda ----------
+    const renderCell = (day: DayData | null, key: string) => {
+        const isEmpty = !day;
+        const bgColor = isEmpty ? '#f0f0f0' : getScoreColor(day.dailyScore);
+        return (
+            <TouchableOpacity
+                key={key}
+                style={[
+                    styles.dayCell,
+                    {
+                        width: CELL_SIZE,
+                        height: CELL_SIZE,
+                        borderRadius: Math.min(CELL_SIZE * 0.25, 6),
+                        backgroundColor: bgColor,
+                        marginRight: CELL_GAP,
+                    },
+                ]}
+                onPress={() => day && handleDayPress(day)}
+                disabled={isEmpty}
+                activeOpacity={0.7}
+            />
+        );
+    };
+
+    // ---------- Render de una celda placeholder (columna extra) ----------
+    const renderPlaceholderCell = (key: string) => (
+        <View
+            key={key}
+            style={[
+                styles.dayCell,
+                {
+                    width: CELL_SIZE,
+                    height: CELL_SIZE,
+                    borderRadius: Math.min(CELL_SIZE * 0.25, 6),
+                    backgroundColor: PLACEHOLDER_BG,
+                    marginRight: CELL_GAP,
+                },
+            ]}
+        />
+    );
+
+    const contentWidth = columnCount * (CELL_SIZE + CELL_GAP);
 
     return (
         <View style={styles.container}>
             <View style={styles.calendarWrapper}>
-                {/* Contenedor principal: etiquetas fijas + scroll horizontal */}
                 <View style={styles.calendarRow}>
-                    {/* Columna fija de etiquetas de días */}
+                    {/* Etiquetas de días fijas */}
                     <View style={styles.fixedLabels}>
                         {DAYS_OF_WEEK.map((dayLabel, dayIndex) => (
                             <View
                                 key={dayIndex}
                                 style={[
                                     styles.dayLabelCell,
-                                    { width: labelWidth, height: cellSize, marginBottom: rowGap },
+                                    { width: LABEL_WIDTH, height: CELL_SIZE, marginBottom: CELL_GAP },
                                 ]}
                             >
                                 <ThemedText
@@ -117,43 +147,23 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                         ))}
                     </View>
 
-                    {/* Zona scrolleable horizontalmente con las celdas */}
+                    {/* Zona scrolleable con celdas reales + placeholders */}
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={styles.scrollContent}
                     >
-                        <View style={{ width: scrollContentWidth }}>
+                        <View style={{ width: contentWidth }}>
                             {DAYS_OF_WEEK.map((_, dayIndex) => (
-                                <View
-                                    key={dayIndex}
-                                    style={[styles.row, { marginBottom: rowGap }]}
-                                >
-                                    {transposedData[dayIndex]?.map((day, weekIndex) => {
-                                        const isEmpty = !day;
-                                        const bgColor = isEmpty
-                                            ? '#f0f0f0'
-                                            : getScoreColor(day.dailyScore);
-
-                                        return (
-                                            <TouchableOpacity
-                                                key={`${dayIndex}-${weekIndex}`}
-                                                style={[
-                                                    styles.dayCell,
-                                                    {
-                                                        width: cellSize,
-                                                        height: cellSize,
-                                                        borderRadius: Math.min(cellSize * 0.25, 6),
-                                                        backgroundColor: bgColor,
-                                                        marginRight: gap,
-                                                    },
-                                                ]}
-                                                onPress={() => day && !isEmpty && handleDayPress(day)}
-                                                disabled={isEmpty}
-                                                activeOpacity={0.7}
-                                            />
-                                        );
-                                    })}
+                                <View key={dayIndex} style={[styles.row, { marginBottom: CELL_GAP }]}>
+                                    {/* Columnas reales */}
+                                    {grid.map((weekRow, weekIndex) =>
+                                        renderCell(weekRow[dayIndex], `${dayIndex}-w${weekIndex}`),
+                                    )}
+                                    {/* Columnas placeholder hasta MIN_COLUMNS */}
+                                    {Array.from({ length: placeholderColumns }).map((_, i) =>
+                                        renderPlaceholderCell(`${dayIndex}-p${i}`),
+                                    )}
                                 </View>
                             ))}
                         </View>
@@ -179,7 +189,10 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                     <View style={[styles.legendColor, { backgroundColor: '#FFF0F2' }]} />
                 </View>
                 <View style={styles.legendItem}>
-                    <ThemedText variant="regular" size={10} color={theme.colors.textLight}> Peor</ThemedText>
+                    <ThemedText variant="regular" size={10} color={theme.colors.textLight}>
+                        {' '}
+                        Peor
+                    </ThemedText>
                 </View>
             </View>
 
@@ -200,7 +213,11 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                             <>
                                 <View style={styles.modalHeader}>
                                     <View style={styles.scoreBadgeContainer}>
-                                        <ThemedText variant="semiBold" size={12} color={theme.colors.placeholder}>
+                                        <ThemedText
+                                            variant="semiBold"
+                                            size={12}
+                                            color={theme.colors.placeholder}
+                                        >
                                             {formatShortDate(selectedDay.date).toUpperCase()}
                                         </ThemedText>
                                         <View style={[styles.scoreBadge]}>
@@ -213,8 +230,13 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                                 style={styles.badgeIcon}
                                             />
                                             <View style={styles.badgeTextContainer}>
-                                                <ThemedText variant="bold" size={16} color={theme.colors.text}>
-                                                    {selectedDay.dailyScore} ({getScoreLabel(selectedDay.dailyScore).toLowerCase()})
+                                                <ThemedText
+                                                    variant="bold"
+                                                    size={16}
+                                                    color={theme.colors.text}
+                                                >
+                                                    {selectedDay.dailyScore} (
+                                                    {getScoreLabel(selectedDay.dailyScore).toLowerCase()})
                                                 </ThemedText>
                                             </View>
                                         </View>
@@ -243,7 +265,16 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                             <ThemedText variant="semiBold" size={13} color={theme.colors.text}>
                                                 {metText(selectedDay.metricResults['calories'])}
                                             </ThemedText>
-                                            <View style={[styles.statusDot, { backgroundColor: getStatusColor(selectedDay.metricResults['calories'] ?? false) }]} />
+                                            <View
+                                                style={[
+                                                    styles.statusDot,
+                                                    {
+                                                        backgroundColor: getStatusColor(
+                                                            selectedDay.metricResults['calories'] ?? false,
+                                                        ),
+                                                    },
+                                                ]}
+                                            />
                                         </View>
                                     </View>
 
@@ -255,7 +286,16 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                             <ThemedText variant="semiBold" size={13} color={theme.colors.text}>
                                                 {metText(selectedDay.metricResults['protein'])}
                                             </ThemedText>
-                                            <View style={[styles.statusDot, { backgroundColor: getStatusColor(selectedDay.metricResults['protein'] ?? false) }]} />
+                                            <View
+                                                style={[
+                                                    styles.statusDot,
+                                                    {
+                                                        backgroundColor: getStatusColor(
+                                                            selectedDay.metricResults['protein'] ?? false,
+                                                        ),
+                                                    },
+                                                ]}
+                                            />
                                         </View>
                                     </View>
 
@@ -267,7 +307,16 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                             <ThemedText variant="semiBold" size={13} color={theme.colors.text}>
                                                 {metText(selectedDay.metricResults['steps'])}
                                             </ThemedText>
-                                            <View style={[styles.statusDot, { backgroundColor: getStatusColor(selectedDay.metricResults['steps'] ?? false) }]} />
+                                            <View
+                                                style={[
+                                                    styles.statusDot,
+                                                    {
+                                                        backgroundColor: getStatusColor(
+                                                            selectedDay.metricResults['steps'] ?? false,
+                                                        ),
+                                                    },
+                                                ]}
+                                            />
                                         </View>
                                     </View>
 
@@ -279,7 +328,16 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                             <ThemedText variant="semiBold" size={13} color={theme.colors.text}>
                                                 {metText(selectedDay.metricResults['water'])}
                                             </ThemedText>
-                                            <View style={[styles.statusDot, { backgroundColor: getStatusColor(selectedDay.metricResults['water'] ?? false) }]} />
+                                            <View
+                                                style={[
+                                                    styles.statusDot,
+                                                    {
+                                                        backgroundColor: getStatusColor(
+                                                            selectedDay.metricResults['water'] ?? false,
+                                                        ),
+                                                    },
+                                                ]}
+                                            />
                                         </View>
                                     </View>
 
@@ -291,7 +349,16 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
                                             <ThemedText variant="semiBold" size={13} color={theme.colors.text}>
                                                 {metText(selectedDay.metricResults['workout_count'])}
                                             </ThemedText>
-                                            <View style={[styles.statusDot, { backgroundColor: getStatusColor(selectedDay.metricResults['workout_count'] ?? false) }]} />
+                                            <View
+                                                style={[
+                                                    styles.statusDot,
+                                                    {
+                                                        backgroundColor: getStatusColor(
+                                                            selectedDay.metricResults['workout_count'] ?? false,
+                                                        ),
+                                                    },
+                                                ]}
+                                            />
                                         </View>
                                     </View>
                                 </View>
@@ -313,22 +380,15 @@ const styles = StyleSheet.create({
         elevation: 2,
         shadowColor: 'transparent',
     },
-    title: {
-        marginBottom: 12,
-    },
-    calendarWrapper: {
-        // Ya no centramos todo; dejamos que el layout fluya
-    },
+    calendarWrapper: {},
     calendarRow: {
         flexDirection: 'row',
         alignItems: 'flex-start',
     },
     fixedLabels: {
-        // Columna fija de etiquetas, siempre visible
         zIndex: 1,
     },
     scrollContent: {
-        // padding para que el último cuadro no quede pegado al borde
         paddingRight: 4,
     },
     row: {
