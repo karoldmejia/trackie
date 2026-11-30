@@ -28,10 +28,10 @@ export class Fase7SimplifyWorkouts1794030000000 implements MigrationInterface {
 
         // 4. Insertar métricas en metric_types si no existen (workout_done y workout_count)
         await queryRunner.query(`
-            INSERT INTO "metric_types" ("key", "label", "type", "unit", "isUniversal", "isDerived", "isActive") VALUES
-                ('workout_done', 'Workout Done', 'boolean', '', true, true, true),
-                ('workout_count', 'Workout Count', 'number', 'unidad', true, true, true)
-            ON CONFLICT ("key") DO NOTHING
+INSERT INTO "metric_types" ("key", "label", "type", "unit", "isUniversal", "isDerived", "isActive") VALUES
+    ('workout_done', 'Workout Done', 'boolean', 'unidad', true, true, true),
+    ('workout_count', 'Workout Count', 'number', 'unidad', true, true, true)
+ON CONFLICT ("key") DO NOTHING
         `);
 
         // 5. Borrar tablas viejas en orden por FKs

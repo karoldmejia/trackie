@@ -88,7 +88,7 @@ const HomeScreen: React.FC = () => {
             setLoading(true);
             setError(null);
 
-            const [logData, settingsData, allLogsData, activeProgramData, routinesData] = await Promise.all([
+            const [logData, settingsData, allLogsData, activeProgramData] = await Promise.all([
                 dailyLogService.getByDate(today).catch((err) => {
                     if (err.response?.status === 404) return null;
                     throw err;
@@ -96,14 +96,12 @@ const HomeScreen: React.FC = () => {
                 settingsService.getSettings(),
                 dailyLogService.getAll().catch(() => []),
                 programService.findActive().catch(() => null),
-                workoutService.listRoutines().catch(() => []),
             ]);
 
             setDailyLog(logData);
             setSettings(settingsData);
             setAllLogs(allLogsData);
             setActiveProgram(activeProgramData);
-            setWorkoutRoutines(routinesData);
 
             if (activeProgramData) {
                 const dashboard = await programService.getDashboard(activeProgramData.id).catch(() => null);
@@ -264,18 +262,18 @@ const HomeScreen: React.FC = () => {
                         searchDate={currentSearchDate}
                     />
                 ) : (
-                <WeeklyDailyList
-                    weeks={weeklyAverages}
-                    onWeekPress={(week) => {
-                        router.push({
-                            pathname: '/WeekDetailScreen',
-                            params: {
-                                weekStart: week.weekStart,
-                                weekEnd: week.weekEnd,
-                            }
-                        });
-                    }}
-                />
+                    <WeeklyDailyList
+                        weeks={weeklyAverages}
+                        onWeekPress={(week) => {
+                            router.push({
+                                pathname: '/WeekDetailScreen',
+                                params: {
+                                    weekStart: week.weekStart,
+                                    weekEnd: week.weekEnd,
+                                }
+                            });
+                        }}
+                    />
                 )}
             </ScrollView>
 

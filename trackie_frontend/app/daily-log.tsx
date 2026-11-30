@@ -3,33 +3,56 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/ThemedText';
 import { WorkoutFormModal } from '@/components/workout/WorkoutFormModal';
 import { DailyLog, FormMetric, FormSchema, dailyLogService, getMetric } from '@/services/dailyLogService';
-import { WorkoutLog, workoutService, WORKOUT_TYPE_LABELS } from '@/services/workoutService';
+import { WORKOUT_TYPE_LABELS, WorkoutLog, workoutService } from '@/services/workoutService';
 import { theme } from '@/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import {
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Switch,
+    TouchableOpacity,
+    TouchableWithoutFeedback,
+    View,
+} from 'react-native';
 
-// Constantes fuera del componente
 const METRIC_ICONS: Record<string, string> = {
     calories: 'Flame',
     steps: 'Footprints',
     protein: 'Beef',
     water: 'Droplets',
+    meditation: 'Brain',
+    reading: 'BookOpen',
 };
+
 const getEditableMetrics = (schema: FormSchema | null): FormMetric[] =>
-    (schema?.metrics ?? []).filter(m => !m.isDerived);
+    (schema?.metrics ?? []).filter((m) => !m.isDerived);
 
 const DailyLogPage: React.FC = () => {
-    // --- Estado (declarado primero para que los useEffect lo vean) ---
     const router = useRouter();
     const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
-    const routeDate = (typeof dateParam === 'string' && dateParam) ? dateParam : undefined;
+    const routeDate = typeof dateParam === 'string' && dateParam ? dateParam : undefined;
+
+    // Helpers que usa el estado — deben declararse ANTES de los useState que los usan
+    const parseLocalDateStr = (dateString: string): Date => {
+        const [year, month, day] = dateString.split('-').map(Number);
+        return new Date(year, month - 1, day);
+    };
+    const getNow = () => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    };
 
     const [initialData, setInitialData] = useState<DailyLog | undefined>(undefined);
     const [loadingInitial, setLoadingInitial] = useState(!!routeDate);
     const [initialError, setInitialError] = useState<string | null>(null);
-    const [date, setDate] = useState(() => (routeDate ? parseLocalDateStr(routeDate) : new Date()));
+    const [date, setDate] = useState(() => (routeDate ? parseLocalDateStr(routeDate) : getNow()));
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [schema, setSchema] = useState<FormSchema | null>(null);
     const [loadingSchema, setLoadingSchema] = useState(false);
@@ -42,15 +65,14 @@ const DailyLogPage: React.FC = () => {
     const [dailyLogIdForModal, setDailyLogIdForModal] = useState<string>('');
     const [saving, setSaving] = useState(false);
 
-    // --- Efectos ---
-
     // Efecto 1: cargar initialData por routeDate
     useEffect(() => {
         let cancelled = false;
-        setLoadingInitial(true);
         setInitialError(null);
         if (routeDate) {
-            dailyLogService.getByDate(routeDate)
+            setLoadingInitial(true);
+            dailyLogService
+                .getByDate(routeDate)
                 .then((log) => {
                     if (!cancelled) setInitialData(log ?? undefined);
                 })
@@ -66,55 +88,62 @@ const DailyLogPage: React.FC = () => {
         } else {
             setLoadingInitial(false);
         }
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, [routeDate]);
 
     // Efecto 2: cargar schema
     useEffect(() => {
         let cancelled = false;
         setLoadingSchema(true);
-        dailyLogService.getFormSchema()
+        dailyLogService
+            .getFormSchema()
             .then((data) => {
                 if (!cancelled) setSchema(data);
             })
             .catch((error) => {
                 if (!cancelled) {
                     console.error('Error loading form schema:', error);
-                    if (!cancelled) setSchema(null);
+                    setSchema(null);
                 }
             })
             .finally(() => {
                 if (!cancelled) setLoadingSchema(false);
             });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Efecto 3: inicializar valores cuando llega schema o initialData
     useEffect(() => {
         if (!schema) return;
         const editable = getEditableMetrics(schema);
-        const values: Record<string, number> = {};
-        const extraMetrics: FormMetric[] = [];
+        const derivedKeys = new Set(schema.metrics.filter((m) => m.isDerived).map((m) => m.key));
 
+        const nextValues: Record<string, number> = {};
         for (const metric of schema.metrics) {
             const val = initialData ? getMetric(initialData, metric.key) : 0;
-            values[metric.key] = val === undefined ? NaN : val;
-            if (editable.some(m => m.key === metric.key)) continue;
-            if (schema.metrics.filter(m => m.isDerived).some(m => m.key === metric.key)) continue;
-            extraMetrics.push({
-                key: metric.key,
-                label: metric.label,
-                valueType: metric.valueType,
-                unit: metric.unit,
-                isUniversal: false,
-                isDerived: false,
-                target: undefined,
-                direction: undefined,
-            });
+            nextValues[metric.key] = val === undefined ? NaN : val;
         }
 
-        setValues(values);
-        setExtraMetrics(extraMetrics);
+        const seeded: FormMetric[] = [];
+        for (const entry of initialData?.metrics ?? []) {
+            if (editable.some((m) => m.key === entry.key)) continue;
+            if (derivedKeys.has(entry.key)) continue;
+            seeded.push({
+                key: entry.key,
+                label: entry.label,
+                valueType: entry.valueType,
+                unit: entry.unit,
+                isUniversal: false,
+            });
+            nextValues[entry.key] = entry.value;
+        }
+
+        setExtraMetrics(seeded);
+        setValues(nextValues);
 
         if (initialData?.date) {
             const converted = parseLocalDateStr(initialData.date);
@@ -124,18 +153,12 @@ const DailyLogPage: React.FC = () => {
         }
     }, [schema, initialData]);
 
-    // --- Helper functions ---
-
-    const parseLocalDateStr = (dateString: string): Date => {
-        const [year, month, day] = dateString.split('-').map(Number);
-        return new Date(year, month - 1, day);
-    };
-
-    const formatDate = (date: Date) => {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+    // --- Helpers ---
+    const formatDate = (d: Date) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
     };
 
     const ensureDailyLogId = async (): Promise<string> => {
@@ -151,23 +174,22 @@ const DailyLogPage: React.FC = () => {
     };
 
     // --- Handlers ---
-
     const setNumericValue = (key: string, text: string) => {
-        const converted = parseFloat(text);
-        setValues(prev => ({ ...prev, [key]: isNaN(converted) ? NaN : converted }));
+        const parsed = parseFloat(text);
+        setValues((prev) => ({ ...prev, [key]: isNaN(parsed) ? NaN : parsed }));
     };
 
     const setBooleanValue = (key: string, enabled: boolean) => {
-        setValues(prev => ({ ...prev, [key]: enabled ? 1 : 0 }));
+        setValues((prev) => ({ ...prev, [key]: enabled ? 1 : 0 }));
     };
 
     const handleAddMetric = (metric: FormMetric) => {
-        setExtraMetrics(prev => [...prev, metric]);
-        setValues(prev => ({ ...prev, [metric.key]: 0 }));
+        setExtraMetrics((prev) => [...prev, metric]);
+        setValues((prev) => ({ ...prev, [metric.key]: 0 }));
         setShowAddMetricModal(false);
     };
 
-    const handleDateChange = (event: any, selectedDate?: Date) => {
+    const handleDateChange = (_event: any, selectedDate?: Date) => {
         setShowDatePicker(false);
         if (selectedDate) {
             const y = selectedDate.getFullYear();
@@ -195,25 +217,21 @@ const DailyLogPage: React.FC = () => {
 
     const handleDeleteWorkout = (workout: WorkoutLog) => {
         if (!initialData?.id) return;
-        Alert.alert(
-            'Borrar entrenamiento',
-            '¿Deseas borrar este entrenamiento?',
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Borrar',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await workoutService.deleteWorkout(initialData.id, workout.id);
-                            await refreshLog();
-                        } catch (e: any) {
-                            Alert.alert('No se pudo borrar', e?.response?.data?.message ?? 'Error desconocido.');
-                        }
+        Alert.alert('Borrar entrenamiento', '¿Deseas borrar este entrenamiento?', [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+                text: 'Borrar',
+                style: 'destructive',
+                onPress: async () => {
+                    try {
+                        await workoutService.deleteWorkout(initialData.id, workout.id);
+                        await refreshLog();
+                    } catch (e: any) {
+                        Alert.alert('No se pudo borrar', e?.response?.data?.message ?? 'Error desconocido.');
                     }
-                }
-            ]
-        );
+                },
+            },
+        ]);
     };
 
     const handleWorkoutSaved = async () => {
@@ -234,7 +252,10 @@ const DailyLogPage: React.FC = () => {
             await dailyLogService.upsert({ date: dateStr, metrics });
             router.back();
         } catch (error: any) {
-            Alert.alert('No se pudo guardar', error?.response?.data?.message ?? 'Error desconocido. Intenta de nuevo.');
+            Alert.alert(
+                'No se pudo guardar',
+                error?.response?.data?.message ?? 'Error desconocido. Intenta de nuevo.',
+            );
         } finally {
             setSaving(false);
         }
@@ -243,68 +264,82 @@ const DailyLogPage: React.FC = () => {
     const goBack = () => router.back();
 
     // --- Cálculos ---
-
     const editableMetrics = getEditableMetrics(schema);
-    const allMetrics = [...editableMetrics, ...extraMetrics]
-        .filter((m, i, arr) => arr.findIndex(x => x.key === m.key) === i);
-    const addableMetrics = (schema?.availableToAdd ?? []).filter(m =>
-        !editableMetrics.some(e => e.key === m.key) && !extraMetrics.some(x => x.key === m.key));
+    const allMetrics = [...editableMetrics, ...extraMetrics].filter(
+        (m, i, arr) => arr.findIndex((x) => x.key === m.key) === i,
+    );
+    const addableMetrics = (schema?.availableToAdd ?? []).filter(
+        (m) => !editableMetrics.some((e) => e.key === m.key) && !extraMetrics.some((x) => x.key === m.key),
+    );
     const showAddButton = addableMetrics.length > 0;
 
-    // --- renderMetricRows function ---
+    // --- Render helpers ---
+    const renderMetricInput = (metric: FormMetric, position: 'left' | 'right' | 'full' = 'full') => {
+        const value = values[metric.key];
+        const icon = (METRIC_ICONS[metric.key] ?? 'Activity') as any;
+        const displayValue = value === undefined || isNaN(value) || value === 0 ? '' : String(value);
+        const containerStyle =
+            position === 'left' ? styles.leftInput : position === 'right' ? styles.rightInput : styles.fullInput;
 
-    const renderMetricRows = (): React.ReactNode => {
-        const all = allMetrics;
         return (
-            <View style={styles.metricsSection}>
-                {all.map((metric) => {
-                    const val = values[metric.key];
-                    const label = metric.label;
-                    const unit = metric.unit;
-                    const iconName = METRIC_ICONS[metric.key] ?? 'Flame';
+            <FormInput
+                icon={icon}
+                placeholder={metric.label}
+                value={displayValue}
+                onChangeText={(text) => setNumericValue(metric.key, text)}
+                keyboardType="numeric"
+                rounded={false}
+                containerStyle={containerStyle}
+            />
+        );
+    };
 
-                    if (metric.valueType === 'boolean') {
-                        return (
-                            <TouchableOpacity
-                                key={metric.key}
-                                style={styles.boolRow}
-                                onPress={() => setBooleanValue(metric.key, !!(val ?? 0))}
-                                activeOpacity={0.7}
-                            >
-                                <ThemedText variant="regular" size={14} color={theme.colors.text}>
-                                    {label}{unit ? ` (${unit})` : ''}
-                                </ThemedText>
-                                <Switch
-                                    value={!!val}
-                                    onValueChange={(enabled: boolean) => setBooleanValue(metric.key, enabled)}
-                                />
-                            </TouchableOpacity>
-                        );
-                    } else {
-                        return (
-                            <TouchableOpacity
-                                key={metric.key}
-                                style={styles.row}
-                                onPress={() => setShowAddMetricModal(false)}
-                                activeOpacity={0.7}
-                            >
-                                <ThemedText variant="regular" size={14} color={theme.colors.text}>
-                                    {label}{unit ? ` (${unit})` : ''}
-                                </ThemedText>
-                                <FormInput
-                                    placeholder="0"
-                                    value={val !== null && !isNaN(val) ? String(val) : ''}
-                                    onChangeText={(text: string) => setNumericValue(metric.key, text)}
-                                />
-                            </TouchableOpacity>
-                        );
-                    }
-                })}
+    const renderBooleanMetricInput = (metric: FormMetric) => {
+        const value = values[metric.key];
+        return (
+            <View style={styles.boolRow} key={metric.key}>
+                <ThemedText variant="regular" size={14} color={theme.colors.text}>
+                    {metric.label}
+                </ThemedText>
+                <Switch
+                    value={value === 1}
+                    onValueChange={(enabled) => setBooleanValue(metric.key, enabled)}
+                    trackColor={{ false: theme.colors.background, true: theme.colors.primary }}
+                    thumbColor={theme.colors.white}
+                />
             </View>
         );
     };
 
-    // --- pageNavbar ---
+    // Agrupa métricas numéricas en pares de 2 columnas; la impar ocupa todo el ancho.
+    // Los booleanos van en fila propia.
+    const renderMetricRows = () => {
+        const numberMetrics = allMetrics.filter((m) => m.valueType !== 'boolean');
+        const booleanMetrics = allMetrics.filter((m) => m.valueType === 'boolean');
+
+        const rows: FormMetric[][] = [];
+        for (let i = 0; i < numberMetrics.length; i += 2) {
+            rows.push(numberMetrics.slice(i, i + 2));
+        }
+
+        return (
+            <>
+                {rows.map((pair, idx) =>
+                    pair.length === 2 ? (
+                        <View style={styles.row} key={`pair-${idx}`}>
+                            <View style={styles.halfColumn}>{renderMetricInput(pair[0], 'left')}</View>
+                            <View style={styles.halfColumn}>{renderMetricInput(pair[1], 'right')}</View>
+                        </View>
+                    ) : (
+                        <View style={styles.row} key={`pair-${idx}`}>
+                            <View style={styles.fullColumn}>{renderMetricInput(pair[0], 'full')}</View>
+                        </View>
+                    ),
+                )}
+                {booleanMetrics.map(renderBooleanMetricInput)}
+            </>
+        );
+    };
 
     const pageNavbar = (
         <View style={styles.navbar}>
@@ -319,8 +354,6 @@ const DailyLogPage: React.FC = () => {
             <View style={styles.rightPlaceholder} />
         </View>
     );
-
-    // --- Render ---
 
     if (loadingInitial) {
         return (
@@ -348,189 +381,237 @@ const DailyLogPage: React.FC = () => {
 
     return (
         <>
-        <View style={styles.pageContainer}>
-            {pageNavbar}
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.keyboardView}
-            >
-                <ScrollView style={styles.formContainer} contentContainerStyle={styles.formContainerContent} keyboardShouldPersistTaps="handled">
-                    {true && (
-                        <>
-                            <View style={styles.dateRow}>
-                                <TouchableOpacity
-                                    style={styles.dateButton}
-                                    onPress={() => setShowDatePicker(true)}
-                                    activeOpacity={0.7}
-                                >
-                                    <View style={styles.dateIconContainer}>
-                                        <Icon name="Calendar" size={18} color={theme.colors.placeholder} backgroundColor="transparent" padding={0} />
-                                    </View>
-                                    <View style={styles.dateTextContainer}>
-                                        <ThemedText variant="regular" size={14} color={theme.colors.placeholder}>
-                                            {formatDate(date)}
-                                        </ThemedText>
-                                    </View>
-                                    <Icon name="ChevronDown" size={20} color={theme.colors.placeholder} backgroundColor="transparent" padding={0} />
-                                </TouchableOpacity>
-                            </View>
-
-                            {showDatePicker && (
-                                <DateTimePicker
-                                    value={date}
-                                    mode="date"
-                                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                                    onChange={handleDateChange}
-                                />
-                            )}
-                        </>
-                    )}
-
-                    {loadingSchema && (
-                        <ThemedText variant="regular" size={12} color={theme.colors.textLight} style={styles.loadingText}>
-                            Cargando...
-                        </ThemedText>
-                    )}
-
-                    {renderMetricRows()}
-
-                    {showAddButton && (
-                        <TouchableOpacity
-                            style={styles.addMetricButton}
-                            onPress={() => setShowAddMetricModal(true)}
-                            activeOpacity={0.7}
-                        >
-                            <Icon name="Plus" size={14} color={theme.colors.placeholder} backgroundColor="transparent" padding={0} />
-                            <ThemedText variant="medium" size={12} color={theme.colors.placeholder}>
-                                Añadir métrica
-                            </ThemedText>
-                        </TouchableOpacity>
-                    )}
-
-                    <View style={styles.sectionHeader}>
-                        <ThemedText variant="medium" size={11} color={theme.colors.textLight}>
-                            ENTRENAMIENTOS
-                        </ThemedText>
-                    </View>
-
-                    {(initialData?.workouts ?? []).length === 0 ? (
-                        <ThemedText
-                            variant="regular"
-                            size={12}
-                            color={theme.colors.textLight}
-                            style={styles.workoutEmpty}
-                        >
-                            No has añadido entrenamientos
-                        </ThemedText>
-                    ) : (
-                        (initialData?.workouts ?? []).map((workout) => (
-                            <View key={workout.id} style={styles.workoutItem}>
-                                <ThemedText variant="regular" size={14} color={theme.colors.text} style={{ flex: 1 }}>
-                                    {WORKOUT_TYPE_LABELS[workout.type] ?? workout.type}
-                                </ThemedText>
-                                <TouchableOpacity
-                                    onPress={() => handleDeleteWorkout(workout)}
-                                    style={styles.removeButton}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Borrar entrenamiento"
-                                >
-                                    <Icon name="X" size={16} color={theme.colors.textLight} backgroundColor="transparent" padding={0} />
-                                </TouchableOpacity>
-                            </View>
-                        ))
-                    )}
-
-                    <TouchableOpacity
-                        style={styles.addWorkoutButton}
-                        onPress={() => handleOpenAddWorkout()}
-                        activeOpacity={0.7}
-                    >
-                        <ThemedText variant="medium" size={12} color={theme.colors.primary}>
-                            Añadir entrenamiento
-                        </ThemedText>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        style={[styles.submitButton, saving && styles.submitButtonDisabled]}
-                        onPress={handleSubmit}
-                        disabled={saving}
-                        activeOpacity={0.8}
-                    >
-                        <ThemedText variant="semiBold" size={14} color={theme.colors.white}>
-                            {saving ? 'Guardando...' : 'Guardar'}
-                        </ThemedText>
-                    </TouchableOpacity>
-                </ScrollView>
-            </KeyboardAvoidingView>
-        </View>
-
-        {/* Modal añadir métrica */}
-        <Modal
-            visible={showAddMetricModal}
-            transparent={true}
-            animationType="slide"
-            onRequestClose={() => setShowAddMetricModal(false)}
-        >
-            <TouchableWithoutFeedback onPress={() => setShowAddMetricModal(false)}>
-                <View style={styles.backdrop} />
-            </TouchableWithoutFeedback>
-
-            <View style={styles.addMetricSheet}>
-                <View style={styles.handle} />
-
-                <ThemedText
-                    variant="medium"
-                    size={12}
-                    color={theme.colors.textLight}
-                    style={styles.title}
+            <View style={styles.pageContainer}>
+                {pageNavbar}
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.keyboardView}
                 >
-                    AÑADIR MÉTRICA
-                </ThemedText>
+                    <ScrollView
+                        style={styles.formContainer}
+                        contentContainerStyle={styles.formContainerContent}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        <View style={styles.dateRow}>
+                            <TouchableOpacity
+                                style={styles.dateButton}
+                                onPress={() => setShowDatePicker(true)}
+                                activeOpacity={0.7}
+                            >
+                                <View style={styles.dateIconContainer}>
+                                    <Icon
+                                        name="Calendar"
+                                        size={18}
+                                        color={theme.colors.placeholder}
+                                        backgroundColor="transparent"
+                                        padding={0}
+                                    />
+                                </View>
+                                <View style={styles.dateTextContainer}>
+                                    <ThemedText variant="regular" size={14} color={theme.colors.placeholder}>
+                                        {formatDate(date)}
+                                    </ThemedText>
+                                </View>
+                                <Icon
+                                    name="ChevronDown"
+                                    size={20}
+                                    color={theme.colors.placeholder}
+                                    backgroundColor="transparent"
+                                    padding={0}
+                                />
+                            </TouchableOpacity>
+                        </View>
 
-                <ScrollView style={styles.addMetricList} keyboardShouldPersistTaps="handled">
-                    {addableMetrics.map((metric) => (
+                        {showDatePicker && (
+                            <DateTimePicker
+                                value={date}
+                                mode="date"
+                                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                onChange={handleDateChange}
+                            />
+                        )}
+
+                        {loadingSchema && (
+                            <ThemedText
+                                variant="regular"
+                                size={12}
+                                color={theme.colors.textLight}
+                                style={styles.loadingText}
+                            >
+                                Cargando...
+                            </ThemedText>
+                        )}
+
+                        {renderMetricRows()}
+
+                        {showAddButton && (
+                            <TouchableOpacity
+                                style={styles.addMetricButton}
+                                onPress={() => setShowAddMetricModal(true)}
+                                activeOpacity={0.7}
+                            >
+                                <Icon
+                                    name="Plus"
+                                    size={14}
+                                    color={theme.colors.placeholder}
+                                    backgroundColor="transparent"
+                                    padding={0}
+                                />
+                                <ThemedText variant="medium" size={12} color={theme.colors.placeholder}>
+                                    Añadir métrica
+                                </ThemedText>
+                            </TouchableOpacity>
+                        )}
+
+                        <View style={styles.sectionHeader}>
+                            <ThemedText variant="medium" size={11} color={theme.colors.textLight}>
+                                ENTRENAMIENTOS
+                            </ThemedText>
+                        </View>
+
+                        {(initialData?.workouts ?? []).length === 0 ? (
+                            <ThemedText
+                                variant="regular"
+                                size={12}
+                                color={theme.colors.textLight}
+                                style={styles.workoutEmpty}
+                            >
+                                No has añadido entrenamientos
+                            </ThemedText>
+                        ) : (
+                            (initialData?.workouts ?? []).map((workout) => (
+                                <View key={workout.id} style={styles.workoutItem}>
+                                    <ThemedText
+                                        variant="regular"
+                                        size={14}
+                                        color={theme.colors.text}
+                                        style={{ flex: 1 }}
+                                        onPress={() => handleOpenEditWorkout(workout)}
+                                    >
+                                        {WORKOUT_TYPE_LABELS[workout.type] ?? workout.type}
+                                    </ThemedText>
+                                    <TouchableOpacity
+                                        onPress={() => handleDeleteWorkout(workout)}
+                                        style={styles.removeButton}
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Borrar entrenamiento"
+                                    >
+                                        <Icon
+                                            name="X"
+                                            size={16}
+                                            color={theme.colors.textLight}
+                                            backgroundColor="transparent"
+                                            padding={0}
+                                        />
+                                    </TouchableOpacity>
+                                </View>
+                            ))
+                        )}
+
                         <TouchableOpacity
-                            key={metric.key}
-                            style={styles.addMetricItem}
-                            onPress={() => handleAddMetric(metric)}
+                            style={styles.addWorkoutButton}
+                            onPress={() => handleOpenAddWorkout()}
                             activeOpacity={0.7}
                         >
                             <Icon
-                                name={(METRIC_ICONS[metric.key] ?? 'Activity') as any}
-                                size={18}
-                                color={theme.colors.placeholder}
+                                name="Plus"
+                                size={14}
+                                color={theme.colors.primary}
                                 backgroundColor="transparent"
                                 padding={0}
                             />
-                            <ThemedText
-                                variant="regular"
-                                size={14}
-                                color={theme.colors.text}
-                                style={styles.addMetricLabel}
-                            >
-                                {metric.label}{metric.unit ? ` (${metric.unit})` : ''}
+                            <ThemedText variant="medium" size={12} color={theme.colors.primary}>
+                                Añadir entrenamiento
                             </ThemedText>
                         </TouchableOpacity>
-                    ))}
-                </ScrollView>
 
-                <TouchableOpacity
-                    style={styles.cancelButton}
-                    onPress={() => setShowAddMetricModal(false)}
-                    activeOpacity={0.7}
-                >
-                    <ThemedText variant="semiBold" size={14} color={theme.colors.textLight}>
-                        Cancelar
-                    </ThemedText>
-                </TouchableOpacity>
+                        <TouchableOpacity
+                            style={[styles.submitButton, saving && styles.submitButtonDisabled]}
+                            onPress={handleSubmit}
+                            disabled={saving}
+                            activeOpacity={0.8}
+                        >
+                            <ThemedText variant="semiBold" size={14} color={theme.colors.white}>
+                                {saving ? 'Guardando...' : 'Guardar'}
+                            </ThemedText>
+                        </TouchableOpacity>
+                    </ScrollView>
+                </KeyboardAvoidingView>
             </View>
-        </Modal>
 
-        {/* Un solo WorkoutFormModal */}
-        <WorkoutFormModal visible={workoutFormVisible} onClose={() => { setWorkoutFormVisible(false); setWorkoutInitialData(null); }} onSaved={handleWorkoutSaved} dailyLogId={dailyLogIdForModal} mode={workoutModalMode} initialData={workoutInitialData} />
+            {/* Modal añadir métrica */}
+            <Modal
+                visible={showAddMetricModal}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setShowAddMetricModal(false)}
+            >
+                <TouchableWithoutFeedback onPress={() => setShowAddMetricModal(false)}>
+                    <View style={styles.backdrop} />
+                </TouchableWithoutFeedback>
+
+                <View style={styles.addMetricSheet}>
+                    <View style={styles.handle} />
+                    <ThemedText variant="medium" size={12} color={theme.colors.textLight} style={styles.title}>
+                        AÑADIR MÉTRICA
+                    </ThemedText>
+
+                    <ScrollView style={styles.addMetricList} keyboardShouldPersistTaps="handled">
+                        {addableMetrics.map((metric) => (
+                            <TouchableOpacity
+                                key={metric.key}
+                                style={styles.addMetricItem}
+                                onPress={() => handleAddMetric(metric)}
+                                activeOpacity={0.7}
+                            >
+                                <Icon
+                                    name={(METRIC_ICONS[metric.key] ?? 'Activity') as any}
+                                    size={18}
+                                    color={theme.colors.placeholder}
+                                    backgroundColor="transparent"
+                                    padding={0}
+                                />
+                                <ThemedText
+                                    variant="regular"
+                                    size={14}
+                                    color={theme.colors.text}
+                                    style={styles.addMetricLabel}
+                                >
+                                    {metric.label}
+                                    {metric.unit ? ` (${metric.unit})` : ''}
+                                </ThemedText>
+                            </TouchableOpacity>
+                        ))}
+                    </ScrollView>
+
+                    <TouchableOpacity
+                        style={styles.cancelButton}
+                        onPress={() => setShowAddMetricModal(false)}
+                        activeOpacity={0.7}
+                    >
+                        <ThemedText variant="semiBold" size={14} color={theme.colors.textLight}>
+                            Cancelar
+                        </ThemedText>
+                    </TouchableOpacity>
+                </View>
+            </Modal>
+
+            {/* Un solo WorkoutFormModal */}
+            <WorkoutFormModal
+                visible={workoutFormVisible}
+                onClose={() => {
+                    setWorkoutFormVisible(false);
+                    setWorkoutInitialData(null);
+                }}
+                onSaved={handleWorkoutSaved}
+                dailyLogId={dailyLogIdForModal}
+                mode={workoutModalMode}
+                initialData={workoutInitialData}
+            />
         </>
     );
 };
+
 export default DailyLogPage;
 
 const styles = StyleSheet.create({
@@ -667,6 +748,11 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
+        backgroundColor: theme.colors.background,
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        marginBottom: 8,
     },
     addMetricLabel: {
         flex: 1,
@@ -734,8 +820,5 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 12,
         marginBottom: 12,
-    },
-    metricsSection: {
-        padding: 16,
     },
 });
