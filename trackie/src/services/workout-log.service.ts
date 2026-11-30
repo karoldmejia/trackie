@@ -45,7 +45,7 @@ export class WorkoutLogService {
     }
 
     async update(id: string, dto: { type: WorkoutType }): Promise<WorkoutLog> {
-        const existing = await this.workoutLogRepo.findOne({ where: { id }, relations: ['dailyLog'] });
+        const existing = await this.workoutLogRepo.findOne({ where: { id }, relations: { dailyLog: true } });
         if (!existing) {
             throw new NotFoundException(`WorkoutLog ${id} no encontrado`);
         }
@@ -60,7 +60,7 @@ export class WorkoutLogService {
     }
 
     async remove(id: string): Promise<void> {
-        const existing = await this.workoutLogRepo.findOne({ where: { id }, relations: ['dailyLog'] });
+        const existing = await this.workoutLogRepo.findOne({ where: { id }, relations: { dailyLog: true } });
         if (!existing) {
             throw new NotFoundException(`WorkoutLog ${id} no encontrado`);
         }
