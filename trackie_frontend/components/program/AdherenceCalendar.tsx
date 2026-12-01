@@ -46,6 +46,11 @@ const MIN_COLUMNS = 14;
 // Colores de placeholder (columna que no corresponde a una semana real)
 const PLACEHOLDER_BG = '#F7F7F7';
 
+const parseLocalDate = (dateStr: string): Date => {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d);
+};
+
 export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, totalWeeks }) => {
     const [selectedDay, setSelectedDay] = useState<DayData | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
@@ -60,7 +65,7 @@ export const AdherenceCalendar: React.FC<AdherenceCalendarProps> = ({ days, tota
     const grid: (DayData | null)[][] = weeks.map((weekDays) => {
         const row: (DayData | null)[] = Array(7).fill(null);
         for (const d of weekDays) {
-            const jsDay = new Date(d.date).getDay(); // 0 = domingo
+            const jsDay = parseLocalDate(d.date).getDay(); // 0 = domingo
             const idx = (jsDay + 6) % 7; // 0 = lunes
             row[idx] = d;
         }
